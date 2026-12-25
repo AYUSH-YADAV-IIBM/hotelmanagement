@@ -1,0 +1,213 @@
+@import "tailwindcss";
+
+@theme {
+  --color-heritage-green: #254638;
+  --color-heritage-green-dark: #1B3429;
+  --color-heritage-cream: #F5EBDD;
+  --color-heritage-cream-deep: #EDE0CE;
+  --color-heritage-saffron: #C87932;
+  --color-heritage-brown: #542D26;
+  --color-heritage-charcoal: #292724;
+  --color-heritage-muted: #6C655B;
+  --color-kitchen-bg: #1C1B19;
+  --color-kitchen-surface: #252320;
+  --color-kitchen-card: #2E2B27;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--color-heritage-cream);
+    color: var(--color-heritage-charcoal);
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+}
+
+/* Restrained, natural motion */
+@keyframes whFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes whDrawerIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes whModalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.fc-fade-up {
+  animation: whFadeIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fc-drawer-in {
+  animation: whDrawerIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fc-modal-in {
+  animation: whModalIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fc-perspective {
+  perspective: 1100px;
+}
+
+.fc-reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fc-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Cinematic intro, letter-by-letter, word-by-word & route transitions */
+@keyframes fcLetterReveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px) rotateX(-38deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotateX(0deg);
+  }
+}
+
+@keyframes fcWordReveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fcIntroPlate {
+  0% {
+    opacity: 0;
+    transform: rotateX(22deg) rotateY(-14deg) scale(0.84) translateY(14px);
+  }
+  65% {
+    opacity: 1;
+    transform: rotateX(8deg) rotateY(4deg) scale(1.02) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: rotateX(10deg) rotateY(-4deg) scale(1) translateY(0);
+  }
+}
+
+@keyframes fcProgressBar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes fcPageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fcAuraPulse {
+  0%, 100% {
+    opacity: 0.7;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+.fc-letter {
+  animation: fcLetterReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: bottom center;
+  will-change: transform, opacity;
+}
+
+.fc-word {
+  animation: fcWordReveal 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.fc-intro-plate {
+  animation: fcIntroPlate 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.fc-progress {
+  animation: fcProgressBar 2.45s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  will-change: transform;
+}
+
+.fc-page-enter {
+  animation: fcPageEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fc-aura {
+  animation: fcAuraPulse 2.8s ease-in-out infinite;
+}
+
+/* Subtle natural brass edge for the thali editorial panel */
+.wh-thali-shadow {
+  box-shadow: 0 22px 48px rgba(84, 45, 38, 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-fade-up,
+  .fc-drawer-in,
+  .fc-modal-in,
+  .fc-letter,
+  .fc-word,
+  .fc-intro-plate,
+  .fc-progress,
+  .fc-page-enter,
+  .fc-aura {
+    animation: none !important;
+  }
+
+  .fc-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
