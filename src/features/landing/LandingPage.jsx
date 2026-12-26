@@ -1,433 +1,426 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, MapPin, QrCode, Clock, Phone, Store, UtensilsCrossed } from 'lucide-react';
+import {
+  ArrowRight,
+  MapPin,
+  QrCode,
+  Clock,
+  Phone,
+  Store,
+  Sparkles,
+  Tag,
+  Copy,
+  Check,
+  Award,
+  Flame,
+  HeartHandshake,
+  MessageSquareQuote,
+} from 'lucide-react';
 import { Navbar } from '../../components/layout/Navbar';
 import { Footer } from '../../components/layout/Footer';
+import { StickyCartBar } from '../../components/layout/StickyCartBar';
 import { Button } from '../../components/ui/Button';
-import { TiltCard } from '../../components/ui/TiltCard';
+import { Badge } from '../../components/ui/Badge';
+import { Card } from '../../components/ui/Card';
 import { Reveal } from '../../components/ui/Reveal';
-import { PhotoSlot } from '../../components/ui/PhotoSlot';
-import { SplitLetters, SplitWords, AnimatedNumber } from '../../components/ui/AnimatedText';
+import { HeritageTagline } from '../../components/ui/HeritageTagline';
+import { SplitLetters } from '../../components/ui/AnimatedText';
 import { RestaurantMap } from '../../components/map/RestaurantMap';
+import { MenuItemCard, resolveProductImage } from '../menu/MenuItemCard';
+import { CustomizationModal } from '../menu/CustomizationModal';
 import { useTenant } from '../../context/TenantContext';
 import { useStore } from '../../context/StoreContext';
+import { useCart } from '../../context/CartContext';
 import { formatCurrency } from '../../utils/format';
+
+const CATEGORY_IMAGES = {
+  sweets: '/images/thali-hero.jpg',
+  namkeen: '/images/thali-hero.jpg',
+  bakery: '/images/dish-pasta.jpg',
+  'fast-food': '/images/dish-burger.jpg',
+  drinks: '/images/dish-bowl.jpg',
+};
 
 export function LandingPage() {
   const { tenant } = useTenant();
-  const { products, categories, websiteDesign } = useStore();
+  const { products, categories, coupons } = useStore();
+  const { addItem } = useCart();
   const { editableInfo } = tenant;
 
-  const popularItems = products.filter(
-    (p) => p.categoryId === 'sweets' || p.categoryId === 'namkeen'
-  ).slice(0, 3);
-  const bestSellers = products.slice(0, 6);
+  const [selectedItem, setSelectedItem] = useState(null);
+  const [previewCat, setPreviewCat] = useState('all');
+  const [copiedCode, setCopiedCode] = useState('');
+  const [addedToast, setAddedToast] = useState('');
 
-  const [thaliTilt, setThaliTilt] = useState({ x: 0, y: 0 });
-  const handleThaliMove = (e) => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (window.matchMedia('(pointer: coarse)').matches) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width - 0.5) * 10;
-    const y = ((e.clientY - rect.top) / rect.height - 0.5) * 10;
-    setThaliTilt({ x, y });
+  const bestSellers = useMemo(() => {
+    const prioritised = products.filter(
+      (p) => p.categoryId === 'sweets' || p.categoryId === 'namkeen'
+    );
+    return (prioritised.length >= 4 ? prioritised : products).slice(0, 8);
+  }, [products]);
+
+  const previewItems = useMemo(() => {
+    const list =
+      previewCat === 'all'
+        ? products
+        : products.filter((p) => p.categoryId === previewCat);
+    return list.slice(0, 8);
+  }, [products, previewCat]);
+
+  const activeCoupons = coupons.filter((c) => c.active);
+
+  const handleAddToCart = (entry) => {
+    addItem(entry);
+    setAddedToast(`${entry.quantity}× ${entry.item.name} added to cart`);
+    setTimeout(() => setAddedToast(''), 2400);
+  };
+
+  const handleCopyCoupon = async (code) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(code);
+      setTimeout(() => setCopiedCode(''), 2000);
+    } catch {
+      // Ignore clipboard failure
+    }
   };
 
   return (
-    <div className="min-h-screen bg-[#F5EBDD] text-[#292724]">
+    <div className="min-h-screen bg-[#F5EBDD] pb-16 text-[#292724] md:pb-0">
       <Navbar />
 
-      {/* 1. Balanced Editorial Hero — Exact 1.96:1 aspect ratio prevents signboard cropping */}
-      <section className="border-b border-[#542D26]/10">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-12 lg:gap-14 lg:px-8">
+      {/* Toast confirmation when item is added */}
+      {addedToast && (
+        <div className="fixed top-20 right-4 z-50 rounded-xl border border-[#C87932]/40 bg-[#254638] px-4 py-2.5 text-xs font-semibold text-[#F5EBDD] shadow-lg fc-fade-up">
+          ✓ {addedToast}
+        </div>
+      )}
+
+      {/* 3. Strong Food-Focused Ordering Hero */}
+      <section className="border-b border-[#542D26]/10 bg-gradient-to-b from-[#EDE0CE]/60 to-[#F5EBDD]">
+        <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-8 sm:px-6 md:py-12 lg:grid-cols-12 lg:gap-12 lg:px-8">
           <div className="min-w-0 lg:col-span-6 fc-fade-up">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C87932]">
-              {tenant.established} · Muzaffarpur, Bihar
-            </p>
-            <h1 className="mt-3 break-words font-display text-3xl leading-[1.18] font-semibold tracking-tight text-[#292724] sm:text-4xl lg:text-[2.85rem]">
-              <SplitLetters text={tenant.name} baseDelay={80} stepDelay={22} />
+            <div className="inline-flex items-center rounded-full border border-[#C87932]/35 bg-white px-4 py-1.5 shadow-xs">
+              <HeritageTagline size="xs" />
+            </div>
+
+            <h1 className="wh-hero-title mt-3 font-bold text-[#292724]">
+              <SplitLetters text="Order Your Favourite Sweets & Namkeen" baseDelay={60} stepDelay={18} />
             </h1>
-            <p className="mt-2.5 font-display text-lg italic text-[#542D26]">
-              <SplitWords text="A Taste of Tradition" baseDelay={420} stepDelay={90} />
-            </p>
-            <p className="mt-5 max-w-lg text-sm leading-relaxed text-[#6C655B] sm:text-base">
-              {websiteDesign.welcomeNote}
-            </p>
-            <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-[#254638]/20 bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-[#254638]">
-              <Store className="h-3.5 w-3.5 shrink-0 text-[#C87932]" />
-              Dine In &amp; Counter Pickup Only — No Home Delivery.
+
+            <p className="mt-3.5 max-w-lg text-[15px] leading-relaxed text-[#542D26] sm:text-base">
+              Fresh flavours, traditional recipes, since 1989. Browse our menu, pick your items, and order for <strong>Dine In</strong> or <strong>Counter Pickup</strong>.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link to="/menu">
-                <Button variant="primary" size="lg">
-                  Order Now
+            {/* Primary Shopping CTAs */}
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <a href="#best-sellers">
+                <Button variant="primary" size="lg" className="px-7 text-sm font-bold tracking-wide">
+                  ORDER NOW
                   <ArrowRight className="h-4 w-4" />
                 </Button>
-              </Link>
+              </a>
               <Link to="/menu">
-                <Button variant="outline" size="lg">
-                  Explore Menu
+                <Button variant="outline" size="lg" className="bg-white px-6 text-sm font-bold tracking-wide">
+                  EXPLORE MENU
                 </Button>
               </Link>
               <Link to="/scan">
-                <Button variant="saffron" size="lg">
+                <Button variant="saffron" size="lg" className="px-5 text-sm font-semibold">
                   <QrCode className="h-4 w-4" />
-                  Scan QR Code
+                  Scan Table QR
                 </Button>
               </Link>
             </div>
+
+            {/* Trust Indicators */}
+            <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 border-t border-[#542D26]/12 pt-4 text-xs font-semibold text-[#254638]">
+              <span className="inline-flex items-center gap-1.5">
+                <Award className="h-4 w-4 text-[#C87932]" />
+                <span className="wh-heritage-year">Since 1989</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Flame className="h-4 w-4 text-[#C87932]" />
+                Freshly Prepared
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <HeartHandshake className="h-4 w-4 text-[#C87932]" />
+                Traditional Taste
+              </span>
+            </div>
           </div>
 
+          {/* Appetizing Food Hero Visual */}
           <div className="min-w-0 lg:col-span-6 fc-fade-up">
-            <TiltCard maxTilt={3.5}>
-              <div className="overflow-hidden rounded-xl border border-[#542D26]/12 bg-white shadow-[0_18px_42px_rgba(84,45,38,0.14)] transition-shadow duration-300 hover:shadow-[0_24px_54px_rgba(84,45,38,0.2)]">
-                <div className="aspect-[2/1] w-full overflow-hidden bg-[#292724]/5">
-                  <img
-                    src="/images/nirmal/storefront.jpg"
-                    alt="Nirmal Sweets & Namkeen storefront signboard on Rewa Road, Manikpur"
-                    className="h-full w-full object-cover object-top transition-transform duration-700 hover:scale-[1.03]"
-                  />
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#542D26]/10 bg-white px-4 py-2.5 text-xs text-[#6C655B]">
-                  <span>Rewa Road, Manikpur, Muzaffarpur</span>
-                  <span className="font-semibold text-[#542D26]">{tenant.established}</span>
-                </div>
-              </div>
-            </TiltCard>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. Food Categories — Clean Typographic Strip */}
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
-        <Reveal>
-          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C87932]">
-                Categories
-              </p>
-              <h2 className="mt-1.5 font-display text-3xl font-semibold text-[#292724]">
-                What We Serve
-              </h2>
-            </div>
-            <Link
-              to="/qr?table=T-01"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#254638] hover:underline"
-            >
-              <QrCode className="h-4 w-4" />
-              QR Table Ordering
-            </Link>
-          </div>
-
-          <div className="mt-8 grid gap-4 md:grid-cols-2">
-            <Link
-              to="/scan"
-              className="group flex items-start gap-4 rounded-2xl border border-[#254638]/20 bg-white p-5 transition hover:border-[#254638] hover:shadow-[0_10px_24px_rgba(37,70,56,0.08)]"
-            >
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#254638] text-[#F5EBDD]">
-                <UtensilsCrossed className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="font-display text-lg font-semibold text-[#292724] group-hover:text-[#254638]">
-                  Dine In
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#6C655B]">
-                  Scan the QR code on your table to view the menu and order directly to your table.
-                </p>
-                <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#254638]">
-                  Scan Table QR <ArrowRight className="h-3.5 w-3.5" />
-                </span>
-              </div>
-            </Link>
-
-            <Link
-              to="/menu?mode=pickup"
-              className="group flex items-start gap-4 rounded-2xl border border-[#C87932]/25 bg-white p-5 transition hover:border-[#C87932] hover:shadow-[0_10px_24px_rgba(200,121,50,0.1)]"
-            >
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#C87932] text-white">
-                <Store className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="font-display text-lg font-semibold text-[#292724] group-hover:text-[#8C4E18]">
-                  Counter Pickup
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#6C655B]">
-                  Place your order online and collect it directly from the restaurant counter. No home delivery.
-                </p>
-                <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#C87932]">
-                  Order for Pickup <ArrowRight className="h-3.5 w-3.5" />
-                </span>
-              </div>
-            </Link>
-          </div>
-
-          <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {categories.map((cat) => (
-              <Link
-                key={cat.id}
-                to={`/menu?category=${cat.id}`}
-                className="group flex flex-col justify-between rounded-xl border border-[#542D26]/12 bg-white px-5 py-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#254638] hover:shadow-[0_8px_20px_rgba(37,70,56,0.08)]"
-              >
-                <span className="font-display text-lg font-semibold text-[#292724] group-hover:text-[#254638]">
-                  {cat.name}
-                </span>
-                <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-[#6C655B] group-hover:text-[#C87932]">
-                  View items <ArrowRight className="h-3.5 w-3.5" />
-                </span>
-              </Link>
-            ))}
-          </div>
-        </Reveal>
-      </section>
-
-      {/* 3. Popular Sweets & Namkeen — Photo Cards with Subtle 3D Tilt */}
-      <section className="border-y border-[#542D26]/10 bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
-          <Reveal>
-            <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C87932]">
-                  Demo Selection
-                </p>
-                <h2 className="mt-1.5 font-display text-3xl font-semibold text-[#292724]">
-                  Popular Sweets &amp; Namkeen
-                </h2>
-              </div>
-              <p className="text-xs text-[#6C655B]">
-                Sample products and INR prices are placeholder demo data.
-              </p>
-            </div>
-          </Reveal>
-
-          <div className="mt-9 grid gap-6 md:grid-cols-3">
-            {popularItems.map((item, idx) => (
-              <Reveal key={item.id} delay={idx * 60}>
-                <TiltCard maxTilt={4}>
-                  <Link
-                    to={`/menu?category=${item.categoryId}`}
-                    className="group block overflow-hidden rounded-xl border border-[#542D26]/10 bg-[#F5EBDD]/40 transition-shadow duration-300 hover:shadow-[0_14px_30px_rgba(84,45,38,0.1)]"
-                  >
-                    <div className="aspect-[4/3] overflow-hidden bg-[#EDE0CE]">
-                      <PhotoSlot
-                        src={item.image}
-                        alt={item.name}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        label={item.name}
-                        hint="Demo item"
-                      />
-                    </div>
-                    <div className="p-5">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <h3 className="font-display text-xl font-semibold text-[#292724]">
-                          {item.name}
-                        </h3>
-                        <span className="shrink-0 text-sm font-semibold text-[#C87932]">
-                          {formatCurrency(item.price, 'INR')}
-                        </span>
-                      </div>
-                      <p className="mt-1.5 line-clamp-2 text-sm text-[#6C655B]">
-                        {item.description}
-                      </p>
-                      <p className="mt-3 text-xs font-medium text-[#254638]">
-                        {item.unitLabel}
-                      </p>
-                    </div>
-                  </Link>
-                </TiltCard>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 4. Restaurant Introduction + Subtle 3D Thali Visual */}
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="grid items-center gap-10 lg:grid-cols-12">
-          <div className="flex justify-center lg:col-span-5">
-            <div
-              onMouseMove={handleThaliMove}
-              onMouseLeave={() => setThaliTilt({ x: 0, y: 0 })}
-              className="fc-perspective"
-            >
-              <div
-                style={{
-                  transform: `rotateX(${-thaliTilt.y}deg) rotateY(${thaliTilt.x}deg)`,
-                  transition: 'transform 260ms ease-out',
-                }}
-                className="relative h-64 w-64 overflow-hidden rounded-full border-4 border-[#C87932]/55 bg-[#EDE0CE] wh-thali-shadow sm:h-76 sm:w-76"
-              >
+            <div className="relative overflow-hidden rounded-2xl border-2 border-[#C87932]/40 bg-white shadow-[0_18px_40px_rgba(84,45,38,0.16)]">
+              <div className="aspect-[16/11] w-full overflow-hidden bg-[#EDE0CE]">
                 <img
                   src="/images/thali-hero.jpg"
-                  alt="Traditional Indian sweets and snacks serving platter"
+                  alt="Assorted Indian sweets and namkeen platter at Nirmal Sweets & Namkeen"
                   className="h-full w-full object-cover"
-                  loading="lazy"
                 />
               </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-[#254638] px-4 py-2.5 text-xs text-[#F5EBDD]">
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <Store className="h-3.5 w-3.5 text-[#C87932]" />
+                  Dine In &amp; Counter Pickup Only
+                </span>
+                <span className="font-semibold text-[#C87932]">No Home Delivery</span>
+              </div>
             </div>
-          </div>
-
-          <div className="lg:col-span-7">
-            <Reveal>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C87932]">
-                Our Story
-              </p>
-              <h2 className="mt-2 font-display text-3xl font-semibold text-[#292724] sm:text-4xl">
-                Serving Manikpur, {tenant.established}
-              </h2>
-              <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#6C655B] sm:text-base">
-                {editableInfo.aboutNote}
-              </p>
-              <div className="mt-6 flex flex-wrap gap-2">
-                {tenant.businessProfile.slice(0, 5).map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-full border border-[#542D26]/15 bg-white px-3 py-1 text-xs font-medium text-[#542D26]"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-              <div className="mt-7 grid max-w-md grid-cols-3 gap-4 border-t border-[#542D26]/12 pt-5">
-                <div>
-                  <p className="font-display text-2xl font-semibold text-[#254638]">
-                    <AnimatedNumber value={1989} />
-                  </p>
-                  <p className="text-[11px] font-medium text-[#6C655B]">Established</p>
-                </div>
-                <div>
-                  <p className="font-display text-2xl font-semibold text-[#254638]">
-                    <AnimatedNumber value={categories.length} />
-                  </p>
-                  <p className="text-[11px] font-medium text-[#6C655B]">Categories</p>
-                </div>
-                <div>
-                  <p className="font-display text-2xl font-semibold text-[#C87932]">
-                    <AnimatedNumber value={products.length} />
-                  </p>
-                  <p className="text-[11px] font-medium text-[#6C655B]">Menu Items</p>
-                </div>
-              </div>
-              <div className="mt-7">
-                <Link to="/contact">
-                  <Button variant="outline">Visit Our Shop</Button>
-                </Link>
-              </div>
-            </Reveal>
           </div>
         </div>
       </section>
 
-      {/* 5. Best-Selling Demo Picks — Distinct Menu-Board Ruled List */}
-      <section className="border-y border-[#542D26]/10 bg-[#EDE0CE]/55">
-        <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
-          <Reveal>
-            <div className="text-center">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C87932]">
-                Menu Preview (Demo Prices)
-              </p>
-              <h2 className="mt-1.5 font-display text-3xl font-semibold text-[#292724]">
-                Best-Selling Products
-              </h2>
-            </div>
+      {/* 4. Popular Categories with Images */}
+      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C87932]">
+              Shop by Category
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-bold text-[#292724] sm:text-3xl">
+              Popular Categories
+            </h2>
+          </div>
+          <Link
+            to="/menu"
+            className="text-xs font-semibold text-[#254638] hover:underline sm:text-sm"
+          >
+            View All →
+          </Link>
+        </div>
 
-            <div className="mt-10 divide-y divide-[#542D26]/15 rounded-2xl border border-[#542D26]/12 bg-white px-6 py-2 sm:px-8">
-              {bestSellers.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-start justify-between gap-4 py-5"
-                >
-                  <div>
-                    <Link
-                      to={`/menu?category=${item.categoryId}`}
-                      className="font-display text-lg font-semibold text-[#292724] transition hover:text-[#254638]"
-                    >
-                      {item.name}
-                    </Link>
-                    <p className="mt-0.5 text-sm text-[#6C655B]">
-                      {item.unitLabel} · {item.station}
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-sans text-sm font-semibold text-[#C87932]">
-                    {formatCurrency(item.price, 'INR')}
-                  </span>
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {categories.map((cat, idx) => (
+            <Reveal key={cat.id} delay={idx * 55}>
+              <Link
+                to={`/menu?category=${cat.id}`}
+                className="group block overflow-hidden rounded-xl border border-[#542D26]/12 bg-white transition-all duration-300 hover:-translate-y-1 hover:border-[#C87932]/60 hover:shadow-[0_12px_24px_rgba(84,45,38,0.1)]"
+              >
+                <div className="aspect-[4/3] overflow-hidden bg-[#EDE0CE]">
+                  <img
+                    src={CATEGORY_IMAGES[cat.id] || '/images/thali-hero.jpg'}
+                    alt={cat.name}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
                 </div>
-              ))}
-            </div>
-
-            <div className="mt-8 text-center">
-              <Link to="/menu">
-                <Button variant="primary" size="lg">
-                  Browse Full Menu
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
+                <div className="px-3 py-2.5 text-center">
+                  <p className="font-display text-sm font-semibold text-[#292724] transition-colors duration-300 group-hover:text-[#254638] sm:text-base">
+                    {cat.name}
+                  </p>
+                </div>
               </Link>
-            </div>
-          </Reveal>
+            </Reveal>
+          ))}
         </div>
       </section>
 
-      {/* 6. Why Customers Choose Us — Quiet Typographic Columns */}
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
-        <Reveal>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C87932]">
-            Our Promise
-          </p>
-          <h2 className="mt-1.5 font-display text-3xl font-semibold text-[#292724]">
-            Why Customers Choose Us
-          </h2>
+      {/* 5. Best-Selling Sweets & Namkeen — Live Shoppable Product Grid */}
+      <section
+        id="best-sellers"
+        className="border-y border-[#542D26]/10 bg-white/80 py-12"
+      >
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C87932]">
+                Customer Favourites
+              </p>
+              <h2 className="mt-1 font-display text-2xl font-bold text-[#292724] sm:text-3xl">
+                Best-Selling Sweets &amp; Namkeen
+              </h2>
+            </div>
+            <p className="text-[11px] text-[#6C655B]">
+              Demo prices shown · Confirm at counter
+            </p>
+          </div>
 
-          <div className="mt-10 grid gap-8 border-t border-[#542D26]/15 pt-8 md:grid-cols-3">
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+            {bestSellers.map((item) => (
+              <MenuItemCard
+                key={item.id}
+                item={item}
+                onSelect={setSelectedItem}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Special Offers & Combos (Real Supabase Coupons) */}
+      {activeCoupons.length > 0 && (
+        <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2">
+            <Tag className="h-4 w-4 text-[#C87932]" />
+            <h2 className="font-display text-2xl font-bold text-[#292724]">
+              Special Offers &amp; Coupons
+            </h2>
+          </div>
+
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            {activeCoupons.map((cp) => (
+              <Card
+                key={cp.id}
+                className="flex flex-wrap items-center justify-between gap-4 border-[#C87932]/30 bg-white p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#C87932]/65 hover:shadow-[0_12px_24px_rgba(200,121,50,0.12)]"
+              >
+                <div>
+                  <Badge tone="saffron">
+                    {cp.type === 'percent'
+                      ? `${cp.value}% OFF`
+                      : `${formatCurrency(cp.value, 'INR')} OFF`}
+                  </Badge>
+                  <p className="mt-2 font-display text-lg font-semibold text-[#292724]">
+                    {cp.label}
+                  </p>
+                  <p className="text-xs text-[#6C655B]">
+                    {cp.minTotal > 0
+                      ? `Min order ${formatCurrency(cp.minTotal, 'INR')}`
+                      : 'Applicable on all Counter Pickup & Dine-In orders'}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleCopyCoupon(cp.code)}
+                  className="inline-flex items-center gap-2 rounded-xl border border-dashed border-[#254638] bg-[#F5EBDD] px-4 py-2 font-mono text-xs font-bold text-[#254638] transition hover:bg-[#254638] hover:text-[#F5EBDD] cursor-pointer"
+                >
+                  {copiedCode === cp.code ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      {cp.code}
+                    </>
+                  )}
+                </button>
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 7. Complete Menu Preview with Interactive Category Filter */}
+      <section className="border-t border-[#542D26]/10 bg-[#EDE0CE]/50 py-12">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C87932]">
+                Browse &amp; Order
+              </p>
+              <h2 className="mt-1 font-display text-2xl font-bold text-[#292724] sm:text-3xl">
+                Complete Menu Preview
+              </h2>
+            </div>
+            <Link to="/menu">
+              <Button variant="primary" size="sm">
+                Full Menu ({products.length})
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            </Link>
+          </div>
+
+          <div className="mt-5 flex gap-2 overflow-x-auto pb-1">
+            <button
+              type="button"
+              onClick={() => setPreviewCat('all')}
+              className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                previewCat === 'all'
+                  ? 'bg-[#254638] text-[#F5EBDD]'
+                  : 'border border-[#542D26]/15 bg-white text-[#542D26]'
+              }`}
+            >
+              All Items
+            </button>
+            {categories.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setPreviewCat(cat.id)}
+                className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  previewCat === cat.id
+                    ? 'bg-[#254638] text-[#F5EBDD]'
+                    : 'border border-[#542D26]/15 bg-white text-[#542D26]'
+                }`}
+              >
+                {cat.name}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+            {previewItems.map((item) => (
+              <MenuItemCard
+                key={item.id}
+                item={item}
+                onSelect={setSelectedItem}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 8. Why Customers Choose Us */}
+      <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+        <Reveal>
+          <div className="grid gap-6 md:grid-cols-3">
             {[
               {
-                num: '01',
-                title: 'Wide Variety Under One Roof',
-                desc: 'Indian sweets, savory namkeen, bakery cakes, quick fast food, and refreshing drinks for every visit.',
+                icon: Award,
+                title: 'Since 1989',
+                desc: 'Serving Manikpur, Muzaffarpur with sweets, namkeen, bakery items, and quick bites.',
               },
               {
-                num: '02',
-                title: 'Family & Kids Friendly',
-                desc: 'Comfortable dine-in space with quick bites, small plates, and sweet treats suited for all ages.',
+                icon: Flame,
+                title: 'Freshly Prepared',
+                desc: 'Sweets, crispy namkeen, fresh bakery treats, and hot fast food prepared for every visit.',
               },
               {
-                num: '03',
-                title: 'Simple Table Ordering',
-                desc: 'Scan the table QR code or browse our online menu to customize your items easily.',
+                icon: Store,
+                title: 'Dine In & Counter Pickup',
+                desc: 'Scan your table QR to dine in, or order online and pick up directly at our counter.',
               },
-            ].map((col) => (
-              <div key={col.num}>
-                <span className="font-display text-sm font-semibold text-[#C87932]">
-                  {col.num}
-                </span>
-                <h3 className="mt-2 font-display text-xl font-semibold text-[#292724]">
-                  {col.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#6C655B]">
-                  {col.desc}
-                </p>
-              </div>
-            ))}
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <Card key={item.title} className="flex items-start gap-4 bg-white p-5">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#254638] text-[#F5EBDD]">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <h3 className="font-display text-lg font-semibold text-[#292724]">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-[#6C655B]">
+                      {item.desc}
+                    </p>
+                  </div>
+                </Card>
+              );
+            })}
           </div>
         </Reveal>
       </section>
 
-      {/* 7. Contact & Location */}
-      <section className="border-t border-[#542D26]/10 bg-white">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:px-8">
+      {/* 9. Restaurant Location, Storefront & Opening Hours */}
+      <section className="border-t border-[#542D26]/10 bg-white py-12">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
           <div className="lg:col-span-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C87932]">
-              Visit Us
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#C87932]">
+              Visit Our Shop
             </p>
-            <h2 className="mt-1.5 font-display text-3xl font-semibold text-[#292724]">
-              Location &amp; Hours
+            <h2 className="mt-1 font-display text-2xl font-bold text-[#292724] sm:text-3xl">
+              {tenant.name}
             </h2>
-            <p className="mt-3 max-w-md text-sm text-[#6C655B]">
-              Phone number and opening hours can be updated by shop staff from Settings. Dine In &amp; Counter Pickup Only — No Home Delivery.
-            </p>
-          </div>
+            <div className="mt-1.5">
+              <HeritageTagline size="sm" />
+            </div>
 
-          <div className="lg:col-span-6">
-            <dl className="space-y-4 text-sm">
+            <dl className="mt-5 space-y-3 text-sm">
               <div className="flex items-start gap-3">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#254638]" />
                 <dd className="text-[#292724]">{editableInfo.address}</dd>
@@ -435,13 +428,13 @@ export function LandingPage() {
               <div className="flex items-start gap-3">
                 <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#254638]" />
                 <dd className="text-[#6C655B]">
-                  {editableInfo.operatingHours || 'Opening hours not added yet'}
+                  {editableInfo.operatingHours || 'Opening hours can be updated in Owner Settings'}
                 </dd>
               </div>
               <div className="flex items-start gap-3">
                 <Phone className="mt-0.5 h-4 w-4 shrink-0 text-[#254638]" />
                 <dd className="text-[#6C655B]">
-                  {editableInfo.phone || 'Phone number not added yet'}
+                  {editableInfo.phone || 'Contact phone not added yet'}
                 </dd>
               </div>
               <div className="flex items-start gap-3">
@@ -451,14 +444,18 @@ export function LandingPage() {
                 </dd>
               </div>
             </dl>
+          </div>
 
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link to="/contact">
-                <Button variant="primary" size="sm">Contact &amp; Help</Button>
-              </Link>
-              <Link to="/menu">
-                <Button variant="outline" size="sm">View Menu</Button>
-              </Link>
+          <div className="lg:col-span-6">
+            <div className="overflow-hidden rounded-xl border border-[#542D26]/12 bg-[#F5EBDD] shadow-sm">
+              <div className="aspect-[2/1] w-full overflow-hidden">
+                <img
+                  src="/images/nirmal/storefront.jpg"
+                  alt="Nirmal Sweets & Namkeen storefront signboard on Rewa Road, Manikpur"
+                  loading="lazy"
+                  className="h-full w-full object-cover object-top"
+                />
+              </div>
             </div>
           </div>
 
@@ -468,6 +465,27 @@ export function LandingPage() {
         </div>
       </section>
 
+      {/* 10. Customer Reviews (Honest State — No Invented Reviews) */}
+      <section className="mx-auto max-w-4xl px-4 py-10 text-center sm:px-6">
+        <MessageSquareQuote className="mx-auto h-7 w-7 text-[#C87932]" />
+        <h2 className="mt-2 font-display text-2xl font-bold text-[#292724]">
+          Customer Reviews
+        </h2>
+        <p className="mx-auto mt-2 max-w-md text-xs text-[#6C655B] sm:text-sm">
+          Verified customer reviews will appear here once published by {tenant.name}. We never display fake or invented testimonials.
+        </p>
+      </section>
+
+      <StickyCartBar />
+
+      <CustomizationModal
+        item={selectedItem}
+        isOpen={Boolean(selectedItem)}
+        onClose={() => setSelectedItem(null)}
+        onAddToCart={handleAddToCart}
+      />
+
+      {/* 11. Footer */}
       <Footer />
     </div>
   );

@@ -276,15 +276,23 @@ export function TrackOrderPage() {
             </div>
 
             {matchedOrder.status === 'Cancelled' ? (
-              <div className="my-6 flex items-center gap-3 rounded-xl border border-[#B91C1C]/30 bg-[#B91C1C]/8 p-5 text-[#991B1B]">
-                <XCircle className="h-7 w-7 shrink-0" />
-                <div>
-                  <p className="font-display text-lg font-semibold">Order Cancelled</p>
-                  <p className="text-xs">
-                    {matchedOrder.cancelledAt
-                      ? `Cancelled at ${new Date(matchedOrder.cancelledAt).toLocaleString('en-IN')}`
-                      : 'Please speak with restaurant staff if you have questions.'}
-                  </p>
+              <div className="my-6 rounded-xl border border-[#B91C1C]/30 bg-[#B91C1C]/8 p-5 text-[#991B1B]">
+                <div className="flex items-start gap-3">
+                  <XCircle className="mt-0.5 h-7 w-7 shrink-0" />
+                  <div>
+                    <p className="font-display text-lg font-semibold">
+                      Sorry, This Order Was Cancelled
+                    </p>
+                    <p className="mt-1 text-xs">
+                      {matchedOrder.cancelledAt
+                        ? `Cancelled on ${new Date(matchedOrder.cancelledAt).toLocaleString('en-IN')}.`
+                        : 'This order is no longer being prepared.'}
+                    </p>
+                    <p className="mt-2 text-xs text-[#6C655B]">
+                      If you already paid at the counter or have questions, please speak with staff at{' '}
+                      <strong>{matchedOrder.restaurantName || tenant.name}</strong>. No automatic online refund is claimed unless confirmed.
+                    </p>
+                  </div>
                 </div>
               </div>
             ) : (

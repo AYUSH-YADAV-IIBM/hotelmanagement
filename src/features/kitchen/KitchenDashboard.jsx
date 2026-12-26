@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Flame, Sparkles, CakeSlice, Cookie, CupSoda, ChefHat, Clock, CheckCircle2 } from 'lucide-react';
+import { Flame, Sparkles, CakeSlice, Cookie, CupSoda, ChefHat, Clock, CheckCircle2, Printer, XCircle } from 'lucide-react';
 import { DashboardShell } from '../../components/layout/DashboardShell';
 import { Button } from '../../components/ui/Button';
+import { CancelOrderModal } from '../../components/order/CancelOrderModal';
 import { useStore } from '../../context/StoreContext';
 
 const NAV_ITEMS = [
@@ -23,9 +24,43 @@ const COLUMNS = [
 
 const DONE_STATUSES = new Set(['Served', 'Collected', 'Completed']);
 
+function printKitchenTicket(order) {
+  const win = window.open('', '_blank', 'width=360,height=520');
+  if (!win) return;
+  const esc = (s) =>
+    String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  const label =
+    order.orderType === 'counter_pickup' || order.table === 'Counter Pickup'
+      ? `Counter Pickup${order.pickupToken ? ` · ${order.pickupToken}` : ''}`
+      : `Table ${order.table}`;
+  const itemsHtml = (order.items || [])
+    .map(
+      (i) =>
+        `<div style="padding:6px 0;border-bottom:1px dashed #ccc;"><strong>${Number(i.qty)}x</strong> ${esc(i.name)}${
+          i.notes ? `<div style="font-size:11px;color:#555;">Note: ${esc(i.notes)}</div>` : ''
+        }</div>`
+    )
+    .join('');
+  win.document.write(
+    `<!doctype html><html><head><title>Ticket ${esc(order.id)}</title></head><body style="font-family:monospace;padding:16px;">
+      <h2 style="margin:0;">Nirmal Sweets &amp; Namkeen</h2>
+      <p style="margin:2px 0 8px;font-size:11px;">Kitchen Ticket · ${esc(order.station)}</p>
+      <div style="font-size:18px;font-weight:bold;">${esc(order.id)}</div>
+      <div style="font-size:13px;margin-bottom:10px;">${esc(label)}</div>
+      ${itemsHtml}
+      <script>window.print();<\/script>
+    </body></html>`
+  );
+  win.document.close();
+}
+
 export function KitchenDashboard() {
   const { orders, ordersSource, setOrderStatus } = useStore();
   const [stationFilter, setStationFilter] = useState('all');
+  const [cancelTarget, setCancelTarget] = useState(null);
 
   const visibleOrders = orders.filter(
     (o) => stationFilter === 'all' || o.station === stationFilter
@@ -45,6 +80,26 @@ export function KitchenDashboard() {
         </span>
       }
     >
+      {/* Compact Touchscreen Status Summary Bar */}
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {COLUMNS.map((col) => {
+          const count = visibleOrders.filter((o) =>
+            col.id === 'Completed' ? DONE_STATUSES.has(o.status) : o.status === col.id
+          ).length;
+          return (
+            <div
+              key={`summary-${col.id}`}
+              className="flex items-center justify-between rounded-xl border border-white/10 bg-[#252320] px-4 py-3"
+            >
+              <span className="text-xs font-semibold text-stone-300">{col.title}</span>
+              <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums ${col.pill}`}>
+                {count}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
         {COLUMNS.map((col) => {
           const colOrders = visibleOrders.filter((o) =>
@@ -80,7 +135,7 @@ export function KitchenDashboard() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-sans text-2xl font-bold tracking-tight text-white">
+                          <span className="font-sans text-xl font-bold tracking-tight tabular-nums text-white sm:text-2xl">
                             {order.id}
                           </span>
                           {order.priority === 'rush' && order.status !== 'Completed' && (
@@ -184,6 +239,27 @@ export function KitchenDashboard() {
                         {order.status}
                       </div>
                     )}
+
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-3">
+                      <button
+                        type="button"
+                        onClick={() => printKitchenTicket(order)}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-300 transition hover:text-white cursor-pointer"
+                      >
+                        <Printer className="h-3.5 w-3.5" />
+                        Print Ticket
+                      </button>
+                      {!DONE_STATUSES.has(order.status) && order.status !== 'Cancelled' && (
+                        <button
+                          type="button"
+                          onClick={() => setCancelTarget(order)}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-rose-400 transition hover:text-rose-300 cursor-pointer"
+                        >
+                          <XCircle className="h-3.5 w-3.5" />
+                          Cancel
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))
               )}
@@ -191,6 +267,17 @@ export function KitchenDashboard() {
           );
         })}
       </div>
+
+      <CancelOrderModal
+        order={cancelTarget}
+        onClose={() => setCancelTarget(null)}
+        onConfirm={() => {
+          if (cancelTarget) {
+            setOrderStatus(cancelTarget.id, 'Cancelled');
+            setCancelTarget(null);
+          }
+        }}
+      />
     </DashboardShell>
   );
 }

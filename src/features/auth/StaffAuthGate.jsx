@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Lock, Loader2, LogOut, AlertTriangle, ArrowLeft } from 'lucide-react';
+import { Lock, Loader2, LogOut, AlertTriangle, ArrowLeft, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useStore } from '../../context/StoreContext';
+import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { BrandLogo } from '../../components/layout/BrandLogo';
@@ -22,6 +23,9 @@ export function StaffAuthGate({
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [resetMode, setResetMode] = useState(false);
+  const [resetMsg, setResetMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -43,6 +47,7 @@ export function StaffAuthGate({
       if (!email.trim() || !password) return;
       setSubmitting(true);
       setError('');
+      setResetMsg('');
       try {
         await signIn(email, password);
       } catch (err) {
@@ -52,21 +57,55 @@ export function StaffAuthGate({
       }
     };
 
+    const handleResetPassword = async (e) => {
+      e.preventDefault();
+      const targetEmail = email.trim();
+      if (!targetEmail) {
+        setError('Please enter your account email address first.');
+        return;
+      }
+      if (!isSupabaseConfigured || !supabase) {
+        setError('Authentication service is not configured.');
+        return;
+      }
+      setSubmitting(true);
+      setError('');
+      setResetMsg('');
+      try {
+        const redirectTo = `${window.location.origin}${window.location.pathname}`;
+        const { error: resetErr } = await supabase.auth.resetPasswordForEmail(targetEmail, {
+          redirectTo,
+        });
+        if (resetErr) throw resetErr;
+        setResetMsg('Password reset link sent if this email belongs to an authorized account.');
+      } catch (err) {
+        setError(err?.message || 'Could not send reset email. Please try again later.');
+      } finally {
+        setSubmitting(false);
+      }
+    };
+
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#F5EBDD] px-4 py-12 text-[#292724]">
-        <Card className="w-full max-w-md p-7">
+        <Card className="w-full max-w-md border-[#542D26]/12 bg-white p-7 shadow-[0_14px_34px_rgba(84,45,38,0.08)]">
           <div className="mb-5">
-            <BrandLogo platform={requireSuperAdmin} />
+            <BrandLogo />
           </div>
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#254638] text-[#F5EBDD]">
-            <Lock className="h-5 w-5" />
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#254638] text-[#F5EBDD]">
+              <Lock className="h-4.5 w-4.5" />
+            </div>
+            <div>
+              <h1 className="font-display text-2xl font-semibold text-[#292724]">
+                {resetMode ? 'Reset Password' : `${areaName} Login`}
+              </h1>
+              <p className="text-xs text-[#6C655B]">
+                {resetMode
+                  ? 'Enter your email to receive a secure password reset link.'
+                  : 'Authorized staff access · Roles verified by database'}
+              </p>
+            </div>
           </div>
-          <h1 className="mt-4 font-display text-2xl font-semibold text-[#292724]">
-            {areaName} Login
-          </h1>
-          <p className="mt-1.5 text-sm text-[#6C655B]">
-            Sign in with your authorized staff account. Roles are verified securely by the database.
-          </p>
 
           {error && (
             <div className="mt-4 flex items-start gap-2 rounded-lg border border-[#B91C1C]/30 bg-[#B91C1C]/8 p-3 text-xs font-medium text-[#991B1B]">
@@ -75,44 +114,111 @@ export function StaffAuthGate({
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-            <div>
-              <label htmlFor="staff-email" className="mb-1 block text-xs font-semibold text-[#542D26]">
-                Email
-              </label>
-              <input
-                id="staff-email"
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="staff@restaurant.com"
-                className="w-full rounded-lg border border-[#542D26]/20 bg-[#F5EBDD]/60 px-3.5 py-2.5 text-sm text-[#292724] focus:border-[#254638] focus:outline-none"
-              />
+          {resetMsg && (
+            <div className="mt-4 flex items-start gap-2 rounded-lg border border-[#254638]/25 bg-[#254638]/8 p-3 text-xs font-medium text-[#254638]">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{resetMsg}</span>
             </div>
+          )}
 
-            <div>
-              <label htmlFor="staff-password" className="mb-1 block text-xs font-semibold text-[#542D26]">
-                Password
-              </label>
-              <input
-                id="staff-password"
-                type="password"
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter password"
-                className="w-full rounded-lg border border-[#542D26]/20 bg-[#F5EBDD]/60 px-3.5 py-2.5 text-sm text-[#292724] focus:border-[#254638] focus:outline-none"
-              />
-            </div>
+          {resetMode ? (
+            <form onSubmit={handleResetPassword} className="mt-5 space-y-4">
+              <div>
+                <label htmlFor="reset-email" className="mb-1 block text-xs font-semibold text-[#542D26]">
+                  Account Email
+                </label>
+                <input
+                  id="reset-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full rounded-lg border border-[#542D26]/20 bg-[#F5EBDD]/60 px-3.5 py-2.5 text-sm text-[#292724] focus:border-[#254638] focus:outline-none"
+                />
+              </div>
 
-            <Button type="submit" variant="primary" size="lg" className="w-full" disabled={submitting}>
-              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-              {submitting ? 'Signing In...' : 'Sign In'}
-            </Button>
-          </form>
+              <Button type="submit" variant="primary" size="lg" className="w-full" disabled={submitting}>
+                {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                {submitting ? 'Sending Reset Link...' : 'Send Reset Link'}
+              </Button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setResetMode(false);
+                  setError('');
+                  setResetMsg('');
+                }}
+                className="w-full text-center text-xs font-medium text-[#254638] hover:underline cursor-pointer"
+              >
+                Back to Login
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+              <div>
+                <label htmlFor="staff-email" className="mb-1 block text-xs font-semibold text-[#542D26]">
+                  Email
+                </label>
+                <input
+                  id="staff-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full rounded-lg border border-[#542D26]/20 bg-[#F5EBDD]/60 px-3.5 py-2.5 text-sm text-[#292724] focus:border-[#254638] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <div className="mb-1 flex items-center justify-between">
+                  <label htmlFor="staff-password" className="block text-xs font-semibold text-[#542D26]">
+                    Password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetMode(true);
+                      setError('');
+                      setResetMsg('');
+                    }}
+                    className="text-[11px] font-medium text-[#254638] hover:underline cursor-pointer"
+                  >
+                    Forgot Password?
+                  </button>
+                </div>
+                <div className="relative">
+                  <input
+                    id="staff-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter password"
+                    className="w-full rounded-lg border border-[#542D26]/20 bg-[#F5EBDD]/60 py-2.5 pr-10 pl-3.5 text-sm text-[#292724] focus:border-[#254638] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute top-1/2 right-3 -translate-y-1/2 text-[#6C655B] hover:text-[#254638] cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <Button type="submit" variant="primary" size="lg" className="w-full" disabled={submitting}>
+                {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                {submitting ? 'Signing In...' : 'Login'}
+              </Button>
+            </form>
+          )}
 
           <Link
             to="/"

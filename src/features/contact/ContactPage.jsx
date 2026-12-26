@@ -15,7 +15,9 @@ export function ContactPage() {
       <Navbar />
 
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
-        <Badge tone="orange">{tenant.established}</Badge>
+        <Badge tone="saffron" className="wh-heritage-year border border-[#C87932]/35 bg-white">
+          {tenant.established}
+        </Badge>
         <h1 className="mt-2 font-display text-3xl font-extrabold text-[#292724]">
           Contact &amp; Help
         </h1>

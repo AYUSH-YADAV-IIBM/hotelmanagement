@@ -20,9 +20,9 @@ const VARIANTS = {
 };
 
 const SIZES = {
-  sm: 'px-3.5 py-2 text-xs rounded-lg',
-  md: 'px-5 py-2.5 text-sm rounded-lg',
-  lg: 'px-6 py-3 text-sm rounded-lg',
+  sm: 'px-3.5 py-2 text-sm rounded-lg',
+  md: 'px-5 py-2.5 text-sm sm:text-[15px] rounded-lg',
+  lg: 'px-6 py-3 text-[15px] sm:text-base rounded-lg',
 };
 
 export function Button({

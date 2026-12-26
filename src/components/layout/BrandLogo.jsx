@@ -50,12 +50,18 @@ export function BrandLogo({ dark = false, to = '/', platform = false }) {
         >
           {tenant.name}
         </span>
-        <span
-          className={`text-[10px] font-medium tracking-wide sm:text-[11px] ${
-            dark ? 'text-[#F5EBDD]/70' : 'text-[#6C655B]'
-          }`}
-        >
-          Since 1989 — A Taste of Tradition
+        <span className="wh-heritage-group inline-flex flex-wrap items-center gap-x-1.5 text-[10px] leading-tight sm:text-[11px]">
+          <span className="wh-heritage-year font-semibold uppercase tracking-[0.08em]">
+            Since 1989
+          </span>
+          <span aria-hidden="true" className="text-[#C87932]/60">—</span>
+          <span
+            className={`font-display italic ${
+              dark ? 'text-[#F5EBDD]/78' : 'text-[#6C655B]'
+            }`}
+          >
+            A Taste of Tradition
+          </span>
         </span>
       </span>
     </Link>

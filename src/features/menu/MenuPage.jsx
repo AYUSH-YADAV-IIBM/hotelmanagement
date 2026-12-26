@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { QrCode, Search, ShoppingBag, Info, MapPin } from 'lucide-react';
 import { Navbar } from '../../components/layout/Navbar';
 import { Footer } from '../../components/layout/Footer';
+import { StickyCartBar } from '../../components/layout/StickyCartBar';
 import { Badge } from '../../components/ui/Badge';
 import { MenuItemCard } from './MenuItemCard';
 import { CustomizationModal } from './CustomizationModal';
@@ -97,7 +98,9 @@ export function MenuPage() {
                   <QrCode className="h-3.5 w-3.5" />
                   Table: {tableCode}
                 </Badge>
-                <Badge tone="slate">{tenant.established}</Badge>
+                <Badge tone="saffron" className="wh-heritage-year border border-[#C87932]/35 bg-white">
+                  {tenant.established}
+                </Badge>
               </div>
               <h1 className="mt-2 font-display text-3xl font-extrabold text-[#292724]">
                 {tenant.name} Menu
@@ -188,7 +191,7 @@ export function MenuPage() {
             <p className="mt-1 text-sm text-[#6C655B]">Try another search or category.</p>
           </div>
         ) : (
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {filteredItems.map((item) => (
               <MenuItemCard key={item.id} item={item} onSelect={setSelectedItem} />
             ))}
@@ -196,21 +199,7 @@ export function MenuPage() {
         )}
       </section>
 
-      {totalCount > 0 && (
-        <div className="fixed right-4 bottom-4 left-4 z-30 md:hidden">
-          <button
-            type="button"
-            onClick={() => setCartOpen(true)}
-            className="flex w-full items-center justify-between rounded-2xl bg-[#292724] px-5 py-4 text-sm font-semibold text-[#F5EBDD] shadow-xl"
-          >
-            <span className="inline-flex items-center gap-2">
-              <ShoppingBag className="h-4.5 w-4.5 text-[#254638]" />
-              My Cart ({totalCount})
-            </span>
-            <span>{formatCurrency(totalAmount, 'INR')}</span>
-          </button>
-        </div>
-      )}
+      <StickyCartBar />
 
       <CustomizationModal
         item={selectedItem}

@@ -12,6 +12,7 @@ import {
   MessageSquare,
   Palette,
   Settings,
+  KeyRound,
   ShoppingBag,
   Clock,
   Check,
@@ -35,6 +36,7 @@ import { useStore } from '../../context/StoreContext';
 import { fetchCustomersWithStats } from '../../services/foodcraftDb';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { QRTableCard } from './QRTableCard';
+import { AccountSettingsPanel } from '../../components/auth/AccountSettingsPanel';
 import { formatCurrency, formatMinutesAgo } from '../../utils/format';
 
 const NAV_ITEMS = [
@@ -50,6 +52,7 @@ const NAV_ITEMS = [
   { id: 'whatsapp', label: 'WhatsApp Messages', icon: MessageSquare },
   { id: 'design', label: 'Website Design', icon: Palette },
   { id: 'settings', label: 'Settings', icon: Settings },
+  { id: 'account', label: 'Account & Password', icon: KeyRound },
 ];
 
 export function OwnerDashboard() {
@@ -912,11 +915,9 @@ export function OwnerDashboard() {
                 <input type="text" value={form.operatingHours} onChange={(e) => setForm({ ...form, operatingHours: e.target.value })} placeholder="Add verified opening hours" className="w-full rounded-xl border border-[#292724]/15 bg-[#F5EBDD] px-3.5 py-2.5 text-sm" />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#6C655B]">Delivery</label>
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#6C655B]">Ordering Mode</label>
                 <select value={form.deliveryStatus} onChange={(e) => setForm({ ...form, deliveryStatus: e.target.value })} className="w-full rounded-xl border border-[#292724]/15 bg-[#F5EBDD] px-3.5 py-2.5 text-sm">
-                  <option value="Not specified (edit in Owner Dashboard)">Not specified</option>
-                  <option value="Dine-in & Takeaway Only">Dine-in &amp; Takeaway Only</option>
-                  <option value="Local Delivery Available">Local Delivery Available</option>
+                  <option value="Dine In & Counter Pickup Only — No Home Delivery.">Dine In &amp; Counter Pickup Only (No Home Delivery)</option>
                 </select>
               </div>
               <div className="flex flex-wrap gap-3 md:col-span-2 pt-2">
@@ -925,6 +926,10 @@ export function OwnerDashboard() {
               </div>
             </form>
           </Card>
+        )}
+
+        {activeTab === 'account' && (
+          <AccountSettingsPanel roleLabel="Restaurant Owner" />
         )}
       </div>
     </DashboardShell>
